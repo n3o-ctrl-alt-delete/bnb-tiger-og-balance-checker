@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BNBTiger Balance Checker (OLD Contract)</title>
+    
+    <!-- Ethers.js v6 from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+    
+    <style>
+        /* Reset and base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e3c72;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #ff6b6b;
+            font-size: 14px;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            font-family: monospace;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #1e3c72;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(30, 60, 114, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .result-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .result-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 18px;
+            color: #1e3c72;
+            word-break: break-all;
+        }
+
+        .result-value.large {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .error {
+            color: #ff6b6b;
+            background: #ffe0e0;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            color: #1e3c72;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1e3c72;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .info-note {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #856404;
+        }
+
+        .contract-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e7f3ff;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #004085;
+        }
+
+        .contract-address {
+            font-family: monospace;
+            word-break: break-all;
+            background: white;
+            padding: 8px;
+            border-radius: 5px;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .result-value.large {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐯 BNBTiger Balance Checker</h1>
+        <p class="subtitle">OLD Contract (Pre-Migration)</p>
+
+        <div class="input-group">
+            <label for="walletAddress">Enter BSC Wallet Address:</label>
+            <input 
+                type="text" 
+                id="walletAddress" 
+                placeholder="0x..." 
+                autocomplete="off"
+                spellcheck="false"
+            >
+        </div>
+
+        <button id="checkButton" onclick="checkBalance()">Check Balance</button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Fetching balance and price data...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="results" id="results">
+            <div class="result-item">
+                <div class="result-label">Token:</div>
+                <div class="result-value">BNBTiger (BNBTIGER)</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Balance:</div>
+                <div class="result-value large" id="balanceFormatted">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Raw Balance (9 decimals):</div>
+                <div class="result-value" id="balanceRaw">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Current Price:</div>
+                <div class="result-value" id="priceUSD">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">Total Value (USD):</div>
+                <div class="result-value large" id="totalValue">-</div>
+            </div>
+        </div>
+
+        <div class="info-note">
+            <strong>⚠️ Important:</strong> This is the OLD BNBTiger contract (pre-migration). Many wallets now show the new contract by default. This checker is for the legacy token only.
+        </div>
+
+        <div class="contract-info">
+            <strong>Contract Address:</strong>
+            <div class="contract-address">0xac68931b666e086e9de380cfdb0fb5704a35dc2d</div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const TOKEN_CONTRACT = '0xac68931b666e086e9de380cfdb0fb5704a35dc2d';
+        const TOKEN_DECIMALS = 9;
+        const BSC_RPC_URL = 'https://bsc-dataseed.binance.org/';
+        const COINGECKO_API = `https://api.coingecko.com/api/v3/simple/token_price/bsc?contract_addresses=${TOKEN_CONTRACT}&vs_currencies=usd`;
+
+        // ERC20 ABI (minimal - just balanceOf function)
+        const ERC20_ABI = [
+            'function balanceOf(address owner) view returns (uint256)'
+        ];
+
+        /**
+         * Format number with commas for readability
+         */
+        function formatWithCommas(number) {
+            return number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        }
+
+        /**
+         * Show error message to user
+         */
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        /**
+         * Hide error message
+         */
+        function hideError() {
+            document.getElementById('error').classList.remove('show');
+        }
+
+        /**
+         * Show loading state
+         */
+        function showLoading() {
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('checkButton').disabled = true;
+        }
+
+        /**
+         * Hide loading state
+         */
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('show');
+            document.getElementById('checkButton').disabled = false;
+        }
+
+        /**
+         * Fetch current token price from CoinGecko
+         */
+        async function getTokenPrice() {
+            try {
+                const response = await fetch(COINGECKO_API);
+                if (!response.ok) {
+                    throw new Error('CoinGecko API request failed');
+                }
+                
+                const data = await response.json();
+                const priceData = data[TOKEN_CONTRACT.toLowerCase()];
+                
+                if (priceData && priceData.usd) {
+                    return priceData.usd;
+                }
+                
+                return null;
+            } catch (error) {
+                console.error('Error fetching price:', error);
+                return null;
+            }
+        }
+
+        /**
+         * Main function to check balance
+         */
+        async function checkBalance() {
+            // Get wallet address from input
+            const walletAddress = document.getElementById('walletAddress').value.trim();
+            
+            // Validate address
+            if (!walletAddress) {
+                showError('Please enter a wallet address');
+                return;
+            }
+
+            if (!ethers.isAddress(walletAddress)) {
+                showError('Invalid BSC wallet address. Please enter a valid address starting with 0x...');
+                return;
+            }
+
+            // Reset UI
+            hideError();
+            showLoading();
+
+            try {
+                // Create provider connection to BSC
+                const provider = new ethers.JsonRpcProvider(BSC_RPC_URL);
+                
+                // Create contract instance
+                const contract = new ethers.Contract(TOKEN_CONTRACT, ERC20_ABI, provider);
+                
+                // Fetch token balance and price simultaneously
+                const [balanceBigInt, priceUSD] = await Promise.all([
+                    contract.balanceOf(walletAddress),
+                    getTokenPrice()
+                ]);
+
+                // Convert balance from BigInt to human-readable format
+                const balanceFormatted = ethers.formatUnits(balanceBigInt, TOKEN_DECIMALS);
+                const balanceNumber = parseFloat(balanceFormatted);
+
+                // Update UI with results
+                document.getElementById('balanceRaw').textContent = balanceBigInt.toString();
+                document.getElementById('balanceFormatted').textContent = formatWithCommas(balanceNumber.toFixed(2)) + ' BNBTIGER';
+
+                // Handle price and value calculation
+                if (priceUSD !== null) {
+                    const totalValue = balanceNumber * priceUSD;
+                    
+                    document.getElementById('priceUSD').textContent = `$${priceUSD.toFixed(18)}`;
+                    document.getElementById('totalValue').textContent = `$${totalValue.toFixed(6)}`;
+                } else {
+                    document.getElementById('priceUSD').textContent = 'Price unavailable';
+                    document.getElementById('totalValue').textContent = 'Cannot calculate (price unavailable)';
+                }
+
+                // Show results
+                hideLoading();
+                document.getElementById('results').classList.add('show');
+
+                // Special message if balance is zero
+                if (balanceNumber === 0) {
+                    showError('This wallet holds 0 BNBTiger tokens (OLD contract)');
+                }
+
+            } catch (error) {
+                hideLoading();
+                console.error('Error:', error);
+                
+                // Provide user-friendly error messages
+                if (error.message.includes('network')) {
+                    showError('Network error: Unable to connect to BSC. Please check your internet connection and try again.');
+                } else if (error.message.includes('timeout')) {
+                    showError('Request timeout: BSC network is slow. Please try again in a moment.');
+                } else {
+                    showError(`Error fetching balance: ${error.message}`);
+                }
+            }
+        }
+
+        // Allow Enter key to trigger balance check
+        document.getElementById('walletAddress').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                checkBalance();
+            }
+        });
+    </script>
+</body>
+</html>
